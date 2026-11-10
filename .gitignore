@@ -1,0 +1,44 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Temporary files
+*.log
+*.tmp
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Original source data - do not publish without permission
+data/raw/
+*.xlsx
+*.xls
+
+# Production and operational data - keep private
+data/
+
+# Analysis outputs may contain confidential production information
+outputs/
+
+# Excel source files
+*.xlsx
+*.xls
