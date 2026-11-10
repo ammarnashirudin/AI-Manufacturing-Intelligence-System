@@ -96,8 +96,8 @@ tawas_ml_project/
 Clone the repository:
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd tawas_ml_project
+git clone https://github.com/ammarnashirudin/AI-Manufacturing-Intelligence-System.git
+cd AI-Manufacturing-Intelligence-System
 ```
 
 Install dependencies:
