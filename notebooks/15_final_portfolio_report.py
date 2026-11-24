@@ -1,187 +1,229 @@
+﻿import pandas as pd
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT / "outputs" / "final_report"
-
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-report = r"""
-# AI Manufacturing Intelligence System
-## Tawas Powder Production Analysis
+# Load analysis outputs
+productivity = pd.read_csv(
+    ROOT / "outputs" / "productivity_intelligence" / "productivity_summary.csv"
+)
 
-### 1. Project Overview
+decision = pd.read_csv(
+    ROOT / "outputs" / "manufacturing_decision" / "decision_summary.csv"
+)
 
-This project develops an exploratory AI Manufacturing Intelligence
-System to analyze tawas powder production performance.
+period_validation = pd.read_csv(
+    ROOT / "outputs" / "period_validation" / "period_validation_results.csv"
+)
 
-The system combines:
-- Data understanding and cleaning
-- Exploratory data analysis
-- Correlation and outlier analysis
-- Feature selection
-- Machine learning model comparison
-- Cross-period model validation
-- Productivity intelligence
-- Manufacturing decision support
-- Data visualization
+model_ranking = pd.read_csv(
+    ROOT / "outputs" / "model_comparison" / "model_ranking.csv"
+)
 
-### 2. Project Objectives
+consistency = pd.read_csv(
+    ROOT / "outputs" / "data_validation" / "productivity_consistency.csv"
+)
 
-1. Analyze production performance before and after process changes.
-2. Evaluate labor productivity.
-3. Identify patterns in production and manpower data.
-4. Explore machine learning models for production estimation.
-5. Generate data-driven operational insights.
+daily_data = pd.read_csv(ROOT / "data" / "processed" / "daily_productivity.csv")
+energy_data = pd.read_csv(ROOT / "data" / "processed" / "motor_energy_before.csv")
 
-### 3. Dataset Overview
+# Helper functions
+def get_row(data, column, value):
+    result = data[data[column].astype(str).str.lower() == value.lower()]
+    if result.empty:
+        raise ValueError(f"Data '{value}' tidak ditemukan pada kolom '{column}'.")
+    return result.iloc[0]
 
-Productivity dataset:
-- 50 valid observations
-- 26 Before observations
-- 24 After observations
+def fmt(value, digits=2):
+    return f"{value:,.{digits}f}"
 
-Energy dataset:
-- 4 actual observations
-- All available readings belong to Before period
+before = get_row(decision, "period", "before")
+after = get_row(decision, "period", "after")
 
-Important:
-The energy dataset is too small for reliable predictive modeling.
+before_prod = float(before["total_production_kg"])
+after_prod = float(after["total_production_kg"])
 
-### 4. Productivity Analysis
+before_man = float(before["total_man_shifts"])
+after_man = float(after["total_man_shifts"])
 
-| KPI | Before | After |
-|---|---:|---:|
-| Total production | 135,750 kg | 99,350 kg |
-| Total man-shifts | 63 | 24 |
-| Weighted productivity | 2,154.76 | 4,139.58 kg/man-shift |
+before_weighted = float(before["weighted_productivity"])
+after_weighted = float(after["weighted_productivity"])
 
-Key findings:
-- Weighted labor productivity increased by 92.11%.
-- Total production decreased by 26.81%.
-- Total man-shifts decreased by 61.90%.
+def percentage_change(old, new):
+    if old == 0:
+        return 0
+    return ((new - old) / old) * 100
 
-The results indicate higher recorded labor productivity in the
-After period, while total output was lower.
+productivity_change = percentage_change(before_weighted, after_weighted)
+production_change = percentage_change(before_prod, after_prod)
+man_shift_change = percentage_change(before_man, after_man)
 
-### 5. Machine Learning Results
+# Data consistency
+consistent_count = int(consistency["is_consistent"].astype(str).str.lower().eq("true").sum())
+inconsistent_count = len(consistency) - consistent_count
 
-Repeated 5-fold cross-validation, repeated 10 times:
+# Best model based on cross-validation ranking
+best_model = model_ranking.sort_values("rank").iloc[0]
 
-| Model | MAE (kg) | RMSE (kg) | Mean R2 |
-|---|---:|---:|---:|
-| Linear Regression | 570.365 | 762.019 | 0.578 |
-| Decision Tree | 595.147 | 790.024 | 0.561 |
-| Random Forest | 686.276 | 960.394 | 0.486 |
-| Dummy Regressor | 965.265 | 1593.172 | -0.216 |
+# Best model in each cross-period validation direction
+best_before_after = (
+    period_validation[period_validation["training_period"] == "before"]
+    .sort_values("MAE")
+    .iloc[0]
+)
 
-Linear Regression performed best on average among the tested models.
+best_after_before = (
+    period_validation[period_validation["training_period"] == "after"]
+    .sort_values("MAE")
+    .iloc[0]
+)
 
-However, model performance varied considerably across folds.
-Therefore, this model is an exploratory baseline and is not yet
-recommended for operational production decisions.
+# Dataset counts
+productivity_counts = daily_data["period"].str.lower().value_counts()
+energy_counts = energy_data["condition"].str.lower().value_counts()
 
-### 6. Cross-Period Validation
+before_count = int(productivity_counts.get("before", 0))
+after_count = int(productivity_counts.get("after", 0))
 
-Training on Before and testing on After:
-- Decision Tree MAE: 543.75 kg
-- Random Forest MAE: 511.38 kg
-- Linear Regression MAE: 2,639.58 kg
+energy_before_count = int(energy_counts.get("before", 0))
+energy_after_count = int(energy_counts.get("after", 0))
 
-Training on After and testing on Before:
-- Model errors were substantially higher.
-- The After dataset has only one observed feature combination:
-  shift_count = 1 and operator_man_shifts = 1.
+# Build report
+lines = [
+    "# AI Manufacturing Intelligence System",
+    "",
+    "## Final Portfolio Report",
+    "",
+    "### 1. Project Overview",
+    "",
+    "This project demonstrates a data-driven manufacturing intelligence workflow "
+    "using Python and machine learning to analyze simulated tawas powder production data.",
+    "",
+    "The project covers exploratory data analysis, feature analysis, regression modelling, "
+    "model validation, productivity intelligence, manufacturing decision support, "
+    "and dashboard generation.",
+    "",
+    "### 2. Dataset Overview",
+    "",
+    "| Dataset | Observations |",
+    "|---|---:|",
+    f"| Daily productivity - Before | {before_count} |",
+    f"| Daily productivity - After | {after_count} |",
+    f"| Motor energy - Before | {energy_before_count} |",
+    f"| Motor energy - After | {energy_after_count} |",
+    f"| Total productivity observations | {len(daily_data)} |",
+    f"| Total energy observations | {len(energy_data)} |",
+    "",
+    "### 3. Productivity Analysis",
+    "",
+    "| Indicator | Before | After |",
+    "|---|---:|---:|",
+    f"| Total production (kg) | {fmt(before_prod)} | {fmt(after_prod)} |",
+    f"| Total man-shifts | {fmt(before_man, 0)} | {fmt(after_man, 0)} |",
+    f"| Observations | {int(before['observation_count'])} | {int(after['observation_count'])} |",
+    f"| Mean productivity (kg/man-shift) | {fmt(float(before['mean_productivity']))} | {fmt(float(after['mean_productivity']))} |",
+    f"| Weighted productivity (kg/man-shift) | {fmt(before_weighted)} | {fmt(after_weighted)} |",
+    f"| Productivity CV (%) | {fmt(float(before['productivity_cv_percent']))}% | {fmt(float(after['productivity_cv_percent']))}% |",
+    "",
+    "#### Changes between periods",
+    "",
+    f"- Weighted productivity change: **{productivity_change:+.2f}%**",
+    f"- Total production change: **{production_change:+.2f}%**",
+    f"- Total man-shifts change: **{man_shift_change:+.2f}%**",
+    "",
+    "Weighted productivity is calculated as total production divided by total man-shifts. "
+    "It is not the same as the unweighted average of individual productivity observations.",
+    "",
+    "### 4. Data Quality and Consistency",
+    "",
+    f"- Total observations checked: {len(consistency)}",
+    f"- Consistent observations: {consistent_count}",
+    f"- Inconsistent observations: {inconsistent_count}",
+    "",
+    "Productivity consistency was checked by comparing recorded productivity against "
+    "production divided by operator man-shifts, using a numerical tolerance.",
+    "",
+    "### 5. Machine Learning Model Comparison",
+    "",
+    f"Best model based on the model ranking: **{best_model['model']}**",
+    "",
+    "| Rank | Model | MAE | RMSE | R-squared |",
+    "|---:|---|---:|---:|---:|",
+]
 
-This indicates limited generalization across production periods.
+for _, row in model_ranking.sort_values("rank").iterrows():
+    lines.append(
+        f"| {int(row['rank'])} | {row['model']} | "
+        f"{fmt(float(row['MAE_mean']))} | "
+        f"{fmt(float(row['RMSE_mean']))} | "
+        f"{float(row['R2_mean']):.4f} |"
+    )
 
-### 7. Manufacturing Intelligence
+lines.extend([
+    "",
+    "The model ranking is based on repeated cross-validation results. "
+    "MAE and RMSE measure prediction error, while R-squared describes the proportion "
+    "of target variation explained by the model under the evaluation setup.",
+    "",
+    "### 6. Cross-Period Model Validation",
+    "",
+    "| Training period | Testing period | Best model by MAE | MAE | RMSE | R-squared |",
+    "|---|---|---|---:|---:|---:|",
+    f"| Before | After | {best_before_after['model']} | {fmt(float(best_before_after['MAE']))} | {fmt(float(best_before_after['RMSE']))} | {float(best_before_after['R2']):.4f} |",
+    f"| After | Before | {best_after_before['model']} | {fmt(float(best_after_before['MAE']))} | {fmt(float(best_after_before['RMSE']))} | {float(best_after_before['R2']):.4f} |",
+    "",
+    "Cross-period validation evaluates whether a model trained on one period "
+    "can predict observations from the other period. Results may differ from "
+    "random or repeated cross-validation because the data distributions can differ.",
+    "",
+    "### 7. Manufacturing Decision Insights",
+    "",
+    f"- The simulated After period has a weighted productivity change of {productivity_change:+.2f}% compared with Before.",
+    f"- Total production changes by {production_change:+.2f}%.",
+    f"- Total man-shifts change by {man_shift_change:+.2f}%.",
+    f"- Productivity consistency checks found {inconsistent_count} inconsistent observations.",
+    "",
+    "These comparisons describe the generated dataset only. They do not establish "
+    "that a real operational intervention caused the observed differences.",
+    "",
+    "### 8. Limitations",
+    "",
+    "- The datasets are synthetic and were generated for demonstration purposes.",
+    "- The sample size is limited and does not represent a verified industrial production history.",
+    "- The model results may reflect relationships built into the synthetic data generator.",
+    "- Correlation and regression results should not be interpreted as proof of causation.",
+    "- Energy cost assumptions are illustrative and must not be treated as a verified electricity tariff.",
+    "- Further validation with real, sufficiently large, and representative plant data is required.",
+    "",
+    "### 9. Conclusion",
+    "",
+    "This project demonstrates an end-to-end manufacturing analytics and machine learning "
+    "workflow, from data preparation and validation to predictive modelling and decision support. "
+    "The results show how production and workforce indicators can be organized into measurable "
+    "insights and model evaluation outputs.",
+    "",
+    "The current implementation is a portfolio proof-of-concept, not a production-ready "
+    "industrial decision system. Real operational data and domain validation are required "
+    "before using its outputs for manufacturing decisions.",
+    "",
+    "---",
+    "",
+    "*Generated automatically from the latest project output CSV files.*",
+])
 
-Main operational insights:
-
-1. Labor productivity improved in the After period.
-2. Total production decreased.
-3. Labor input decreased substantially.
-4. Relative productivity variation increased:
-   Before CV = 12.46%
-   After CV = 17.60%.
-5. Further operational monitoring is needed to understand
-   productivity variation.
-
-### 8. Data Quality Limitations
-
-- The original workbook summary differs from the daily productivity
-  records.
-- Arithmetic consistency checks passed for 50 observations, but this
-  does not prove the source records are operationally correct.
-- Date labels do not contain validated years.
-- Energy readings are available only for Before.
-- Additional process variables such as downtime, operating hours,
-  temperature, and feedstock quality are not available in the
-  processed datasets.
-
-The source workbook should be reconciled before using the findings
-for official operational decisions.
-
-### 9. Recommendations
-
-1. Reconcile daily records with the original workbook summary.
-2. Collect more production observations across different periods.
-3. Record actual operating hours and downtime.
-4. Record energy consumption for both Before and After.
-5. Monitor product quality and raw material characteristics.
-6. Validate models using future production data.
-7. Avoid automatic operational decisions until the model is
-   sufficiently validated.
-
-### 10. Conclusion
-
-The exploratory analysis shows that weighted labor productivity
-increased by 92.11% in the After period, while total production
-decreased by 26.81%.
-
-Linear Regression achieved the best average cross-validation
-performance among the tested models, but its performance was
-unstable and cross-period generalization was weak.
-
-The current system is best positioned as an exploratory
-manufacturing decision-support prototype rather than a
-production-ready predictive system.
-
-### 11. Future Development
-
-- Build an interactive dashboard.
-- Integrate production data collection.
-- Add energy efficiency monitoring.
-- Include downtime and quality variables.
-- Retrain and validate models using larger datasets.
-- Integrate alerts and automated reporting.
-"""
+report = "\n".join(lines)
 
 report_path = OUTPUT_DIR / "portfolio_report.md"
+report_path.write_text(report, encoding="utf-8")
 
-with open(report_path, "w", encoding="utf-8") as file:
-    file.write(report.strip())
-
-print("=" * 65)
-print("AI MANUFACTURING INTELLIGENCE SYSTEM")
-print("STAGE 15 - FINAL PORTFOLIO REPORT")
-print("=" * 65)
-
-print("\nReport successfully generated.")
-print("File:", report_path)
-
-print("\nReport sections:")
-print("- Project Overview")
-print("- Dataset Overview")
-print("- Productivity Analysis")
-print("- Machine Learning Results")
-print("- Cross-Period Validation")
-print("- Manufacturing Intelligence")
-print("- Data Quality Limitations")
-print("- Recommendations")
-print("- Conclusion")
-print("- Future Development")
-
-print("\n" + "=" * 65)
-print("STAGE 15 COMPLETED")
-print("=" * 65)
+print("=" * 60)
+print("FINAL PORTFOLIO REPORT")
+print("=" * 60)
+print(f"Report saved: {report_path}")
+print(f"Productivity observations: {len(daily_data)}")
+print(f"Energy observations: {len(energy_data)}")
+print(f"Consistency: {consistent_count}/{len(consistency)}")
+print(f"Best CV model: {best_model['model']}")
+print("Status: SUCCESS")

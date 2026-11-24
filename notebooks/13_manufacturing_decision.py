@@ -1,4 +1,5 @@
-import pandas as pd
+﻿import pandas as pd
+import numpy as np
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,12 +20,29 @@ print("=" * 70)
 df = pd.read_csv(DATA_DIR / "daily_productivity.csv")
 
 df = df.dropna(
-    subset=["period", "production_kg", "operator_man_shifts"]
+    subset=[
+        "period",
+        "production_kg",
+        "operator_man_shifts",
+        "productivity_kg_per_man_shift"
+    ]
 ).copy()
+
+df = df[df["operator_man_shifts"] > 0].copy()
 
 df["calculated_productivity"] = (
     df["production_kg"] / df["operator_man_shifts"]
 )
+
+df["is_consistent"] = np.isclose(
+    df["calculated_productivity"],
+    df["productivity_kg_per_man_shift"],
+    atol=0.01
+)
+
+total_observations = len(df)
+consistent_count = int(df["is_consistent"].sum())
+inconsistent_count = total_observations - consistent_count
 
 # --------------------------------------------------
 # 2. SUMMARY METRICS
@@ -150,18 +168,29 @@ else:
         )
     })
 
-insights.append({
-    "category": "Data Quality",
-    "finding": (
-        "Terdapat perbedaan antara ringkasan workbook dan data "
-        "produktivitas harian."
-    ),
-    "recommendation": (
-        "Rekonsiliasi sumber data sebelum menggunakan hasil analisis "
-        "sebagai dasar keputusan resmi."
-    )
-})
-
+if inconsistent_count == 0:
+    insights.append({
+        "category": "Data Quality",
+        "finding": (
+            f"Seluruh {total_observations} observasi konsisten "
+            "dengan hasil perhitungan ulang produktivitas."
+        ),
+        "recommendation": (
+            "Pertahankan proses validasi data secara berkala."
+        )
+    })
+else:
+    insights.append({
+        "category": "Data Quality",
+        "finding": (
+            f"Ditemukan {inconsistent_count} dari "
+            f"{total_observations} observasi tidak konsisten."
+        ),
+        "recommendation": (
+            "Periksa kembali data produksi, man-shifts, "
+            "dan produktivitas yang bermasalah."
+        )
+    })
 insight_df = pd.DataFrame(insights)
 
 # --------------------------------------------------

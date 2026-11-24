@@ -1,4 +1,4 @@
-# Python cache
+﻿# Python cache
 __pycache__/
 *.py[cod]
 *.pyo
@@ -28,15 +28,14 @@ desktop.ini
 .env
 .env.*
 
-# Original source data - do not publish without permission
-data/raw/
-*.xlsx
-*.xls
+# Ignore data by default; allow only synthetic demo datasets
+data/*
+!data/processed/
+data/processed/*
+!data/processed/daily_productivity.csv
+!data/processed/motor_energy_before.csv
 
-# Production and operational data - keep private
-data/
-
-# Analysis outputs may contain confidential production information
+# Keep analysis outputs private/local
 outputs/
 
 # Excel source files
