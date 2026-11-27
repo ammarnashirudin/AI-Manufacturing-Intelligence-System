@@ -1,4 +1,4 @@
-# AI Manufacturing Intelligence System
+﻿# AI Manufacturing Intelligence System
 
 **Manufacturing Analytics, Machine Learning, and Decision Support using Python**
 
@@ -230,3 +230,40 @@ It serves as a portfolio proof-of-concept for applying data science and machine 
 **Project Category:** Manufacturing Analytics | Machine Learning | Decision Support
 
 **Project Status:** Exploratory Portfolio Project
+
+---
+
+## Interactive Dashboard
+
+This project includes an interactive dashboard developed using Streamlit and Plotly.
+
+The dashboard provides:
+
+- Executive production and productivity overview.
+- Before-and-after production analysis.
+- Workforce and productivity analysis.
+- Energy consumption and electricity cost analysis.
+- Machine learning model performance evaluation.
+- Manufacturing decision intelligence and operational insights.
+
+### Run the Dashboard
+
+Install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Run the dashboard:
+
+```bash
+python -m streamlit run app.py
+```
+
+Open the local URL:
+
+```text
+http://localhost:8501
+```
+
+**Synthetic Data Disclaimer:** All datasets in this portfolio are synthetic and intended for demonstration, experimentation, and educational purposes. Dashboard results do not represent verified real-world factory performance.
